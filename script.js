@@ -1,4 +1,3 @@
-
 // Tarih & Servis No
 document.getElementById("tarih").value = new Date().toLocaleString("tr-TR");
 document.getElementById("servisno").value = "SRV-" + Date.now();
@@ -21,47 +20,44 @@ canvas.addEventListener("touchmove", e=> { const t=e.touches[0]; cizim(t.clientX
 canvas.addEventListener("touchend", bitir);
 
 // PDF oluşturma
-function pdfOlustur(){
+document.getElementById("btnPDF").addEventListener("click", async () => {
   const formEl = document.getElementById("form");
   const files = document.getElementById("fotolar").files;
-  const imgBloklar = [];
-  if(files.length===0){ savePDF([]); } 
-  else {
-    let loaded=0;
-    for(let i=0;i<files.length;i++){
+  const imgs = [];
+
+  for (let i=0;i<files.length;i++){
+    const data = await new Promise(res=>{
       const reader=new FileReader();
-      reader.onload=function(e){
-        const img=document.createElement("img");
-        img.src=e.target.result; img.className="foto";
-        imgBloklar.push(img); loaded++;
-        if(loaded===files.length){ savePDF(imgBloklar); }
-      }
+      reader.onload=e=>res(e.target.result);
       reader.readAsDataURL(files[i]);
-    }
+    });
+    const img=document.createElement("img");
+    img.src=data; img.className="foto";
+    imgs.push(img);
   }
-  function savePDF(imgs){
-    const opt={margin:10,filename:`ServisForm_${Date.now()}.pdf`,
-      image:{type:'jpeg',quality:0.95},
-      html2canvas:{scale:2,useCORS:true},
-      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}};
 
-    const clone=formEl.cloneNode(true);
-    imgs.forEach(img=> clone.appendChild(img));
+  const clone=formEl.cloneNode(true);
+  imgs.forEach(img=> clone.appendChild(img));
 
-    const signImg=document.createElement("img");
-    signImg.src=canvas.toDataURL("image/png");
-    signImg.style.width="300px"; signImg.style.height="150px";
-    signImg.style.display="block";
-    signImg.style.marginTop="10px";
-    clone.appendChild(signImg);
+  const signImg=document.createElement("img");
+  signImg.src=canvas.toDataURL("image/png");
+  signImg.style.width="300px";
+  signImg.style.height="150px";
+  signImg.style.display="block";
+  signImg.style.marginTop="10px";
+  clone.appendChild(signImg);
 
-    html2pdf().set(opt).from(clone).save();
-  }
-  if(files.length===0){ savePDF([]); }
-}
+  html2pdf().set({
+    margin:10,
+    filename:`ServisForm_${Date.now()}.pdf`,
+    image:{type:'jpeg',quality:0.95},
+    html2canvas:{scale:2,useCORS:true},
+    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(clone).save();
+});
 
-// WhatsApp
-function whatsappGonder(){
+// WhatsApp Gönder
+document.getElementById("btnWA").addEventListener("click", () => {
   const ad=document.getElementById("ad").value;
   const tel=document.getElementById("tel").value;
   const cihaz=document.getElementById("cihaz").value;
@@ -77,5 +73,6 @@ Model: ${model}
 Ücret: ${ucret} ₺
 Yapılacak İşlem: ${islem}`;
 
-  window.open("https://wa.me/?text="+encodeURIComponent(mesaj));
-}
+  // iOS ve mobil Safari uyumlu
+  window.location.href = "https://wa.me/?text=" + encodeURIComponent(mesaj);
+});
